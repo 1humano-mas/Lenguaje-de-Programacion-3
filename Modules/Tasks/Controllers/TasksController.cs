@@ -15,57 +15,61 @@ public class TasksController : ControllerBase
         _service = service;
     }
 
-    // GET /api/tareas
     [HttpGet]
-    public IActionResult GetAll()
-    {
-        return Ok(_service.GetAll());
-    }
+    public async Task<IActionResult> GetAll() =>
+        Ok(await _service.GetAllAsync());
 
-    // GET /api/tareas/{uuid}
     [HttpGet("{uuid:guid}")]
-    public IActionResult GetByUuid(Guid uuid)
+    public async Task<IActionResult> GetByUuid(Guid uuid)
     {
-        var task = _service.GetByUuid(uuid);
-        if (task is null) return NotFound(new { mensaje = "Recurso no encontrado" });
+        var task = await _service.GetByUuidAsync(uuid);
+        if (task is null) return NotFound(new { mensaje = "Tarea no encontrada." });
         return Ok(task);
     }
 
-    // POST /api/tareas
     [HttpPost]
-    public IActionResult Create([FromBody] CreateTaskDto dto)
+    public async Task<IActionResult> Create([FromBody] CreateTaskDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Titulo) || string.IsNullOrWhiteSpace(dto.Descripcion))
-        {
             return BadRequest(new { mensaje = "El título y la descripción son obligatorios." });
+
+        if (dto.PersonasUuids is { Count: > 0 })
+        {
+            var missing = await _service.GetMissingPersonasAsync(dto.PersonasUuids);
+            if (missing.Count > 0)
+                return NotFound(new { mensaje = "Una o más personas asignadas no existen.", personasNoEncontradas = missing });
         }
 
-        var createdTask = _service.Create(dto);
-        return Created($"/api/tareas/{createdTask.Uuid}", createdTask);
+        var createdTask = await _service.CreateAsync(dto);
+        var createdUuid = createdTask.GetType().GetProperty("Uuid")?.GetValue(createdTask);
+        return Created($"/api/tareas/{createdUuid}", createdTask);
     }
 
-    // PATCH /api/tareas/{uuid}
     [HttpPatch("{uuid:guid}")]
-    public IActionResult UpdatePartial(Guid uuid, [FromBody] PatchTaskDto dto)
+    public async Task<IActionResult> UpdatePartial(Guid uuid, [FromBody] PatchTaskDto dto)
     {
-        if (dto.Titulo == null && dto.Descripcion == null && dto.Estado == null)
-        {
+        if (dto.Titulo == null && dto.Descripcion == null && dto.Estado == null && dto.PersonasUuids == null)
             return BadRequest(new { mensaje = "Debe proporcionar al menos un campo para actualizar." });
+
+        if (dto.PersonasUuids is { Count: > 0 })
+        {
+            var missing = await _service.GetMissingPersonasAsync(dto.PersonasUuids);
+            if (missing.Count > 0)
+                return NotFound(new { mensaje = "Una o más personas asignadas no existen.", personasNoEncontradas = missing });
         }
 
-        var updatedTask = _service.UpdatePartial(uuid, dto);
-        if (updatedTask is null) return NotFound(new { mensaje = "Recurso no encontrado." });
+        var updatedTask = await _service.UpdatePartialAsync(uuid, dto);
+        if (updatedTask is null) return NotFound(new { mensaje = "Tarea no encontrada." });
 
         return Ok(updatedTask);
     }
 
-    // DELETE /api/tareas/{uuid}
     [HttpDelete("{uuid:guid}")]
-    public IActionResult Delete(Guid uuid)
+    public async Task<IActionResult> Delete(Guid uuid)
     {
-        var deleted = _service.Delete(uuid);
-        if (!deleted) return NotFound(new { mensaje = "Recurso no encontrado para eliminar." });
+        var deleted = await _service.DeleteAsync(uuid);
+        if (!deleted) return NotFound(new { mensaje = "Tarea no encontrada para eliminar." });
 
-        return Ok(new { mensaje = "Registro eliminado correctamente" });
+        return Ok(new { mensaje = "Tarea eliminada correctamente." });
     }
 }

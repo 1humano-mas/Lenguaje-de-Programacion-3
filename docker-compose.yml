@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: gestor_tarea_db
+    environment:
+      POSTGRES_DB: gestor_tareas
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: tu_password_segura
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: unless-stopped
+
+volumes:
+  pgdata:

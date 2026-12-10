@@ -1,15 +1,15 @@
 namespace gestor_tarea.Modules.Tasks.Dtos;
 
-// DTO para Creación (POST)
 public record CreateTaskDto(
-    string Titulo, 
-    string Descripcion, 
-    string? Estado
+    string Titulo,
+    string Descripcion,
+    string? Estado,
+    List<Guid>? PersonasUuids
 );
 
-// DTO para Actualización Parcial (PATCH)
 public record PatchTaskDto(
-    string? Titulo, 
-    string? Descripcion, 
-    string? Estado
+    string? Titulo,
+    string? Descripcion,
+    string? Estado,
+    List<Guid>? PersonasUuids
 );

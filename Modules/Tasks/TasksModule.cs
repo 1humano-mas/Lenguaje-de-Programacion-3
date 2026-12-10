@@ -6,7 +6,7 @@ public static class TasksModule
 {
     public static IServiceCollection AddTasksModule(this IServiceCollection services)
     {
-        services.AddSingleton<TaskService>();
+        services.AddScoped<TaskService>();
         return services;
     }
 }
